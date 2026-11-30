@@ -1,125 +1,128 @@
-# Handoff: Spider Web ("The Daily Web")
+# Handoff: Spider Web
 
-_Prepared 2026-11-30. Read this first._
+_Last updated 2026-11-30. Read this first._
 
 ## What this is
 
 **Spider Web** is a mobile-first personal planning PWA that turns a handwritten
 planning method into software: numbered tasks re-ordered by energy, "stepping
 stones" (a tiny next action per task), follow-ups, color-coded codes, "!" for
-what matters, and a back page for lessons. The full original brief, including
-the exact codes, wording, rules, design direction and seed data, is in
-[`docs/ORIGINAL_BRIEF.md`](docs/ORIGINAL_BRIEF.md). Treat that brief as the spec.
+what matters, and a back page for lessons. The full product brief, with the exact
+codes, wording, rules and seed data, is in [`docs/ORIGINAL_BRIEF.md`](docs/ORIGINAL_BRIEF.md).
+Keep the user's codes and wording exactly.
 
-## Where it came from
+**Design has changed from the brief.** The brief asked for "ink on paper"
+(ruled lines, red margin, handwritten Kalam font). The user has since asked for
+a **sleek** look and **no writing-paper feel**. The current design:
 
-- Built in **Lovable** as the project **"The Daily Web"** (created 2026-11-29),
-  in one agent pass from the brief.
-  Editor: https://lovable.dev/projects/c0356ab2-77c2-4571-9f9a-f8d1890e25b6
-- Lovable ran **out of credits** right after that pass, before it could open the
-  preview or test anything. The project is still marked "needs attention: out of credits".
-- This repo is a copy of the Lovable source at commit `2f6d765a`, made through
-  the Lovable API. It is **not** connected to Lovable's GitHub sync. The two
-  are independent copies now, so pick one as the source of truth (see Open decisions).
+- Geist / Geist Mono type, cool neutral surfaces and hairline borders.
+- Ink-blue primary, with orange reserved for "!".
+- Round check rings that show the order number.
+- A thin "strand" line from each task to its next stone (the spider-web motif).
+- A faint web pattern in empty states.
+- A near-black navy "Night page".
 
-### What was copied
+Don't bring back the paper styling.
 
-- **Copied exactly:** every app file (`src/lib/spider/*`, `src/components/spider/*`,
-  `src/routes/*`, `src/styles.css`), the framework glue (`router.tsx`, `server.ts`,
-  `start.ts`, `src/lib/*`), the tests, the configs and `public/`.
-- **Left out on purpose:**
-  - 45 stock shadcn/ui components the app never imports. Only `button`,
-    `alert-dialog` and `sonner` are used. Re-add others with
-    `npx shadcn@latest add <name>` if needed.
-  - `src/hooks/use-mobile.tsx` (only used by the unused sidebar component).
-  - The template READMEs.
-  - Lovable's `bun.lock`. A fresh `bun.lock` was generated here.
-  - Lovable's `AGENTS.md`, because it claims the repo is connected to Lovable, which isn't true here.
+## History
+
+- First built in Lovable as "The Daily Web" (2026-11-29). Lovable ran out of
+  credits before testing, so the code was copied here.
+- The user no longer uses Lovable. **All Lovable tooling has been removed:** the
+  Vite config wrapper, the error-reporting hooks, `.lovable/` and unused
+  dependencies. This repo is the only source of truth.
 
 ## Stack
 
-TanStack Start (React 19, SSR, file routes) · Vite 8 · Tailwind v4 (config lives in
-`src/styles.css`, no tailwind.config) · shadcn/ui (new-york) · @dnd-kit · date-fns ·
-sonner · Vitest. Package manager: **bun**. Builds for Cloudflare Workers via nitro
-(`@lovable.dev/vite-tanstack-config` wraps all the Vite plugins; don't add them by hand).
+TanStack Start (React 19, SSR, file routes) · Vite 8 · Tailwind v4 (config is in
+`src/styles.css`) · @dnd-kit (reorder) · vaul (bottom sheets) · Radix alert dialog ·
+sonner (toasts) · date-fns · Vitest. Package manager: **bun**.
+The build uses **nitro**, which picks a deploy preset from the host it builds on
+(Vercel, Netlify, Cloudflare…) and falls back to a Node server locally.
 
 ## Run it
 
 ```bash
 bun install
-bun run test                                     # vitest: 7 tests
-./node_modules/.bin/tsc --noEmit                 # type-check
-bun run build                                    # production build -> .output/
-./node_modules/.bin/vite dev --host 127.0.0.1    # dev server on :5173
+bun run dev          # http://127.0.0.1:5173 (bound to IPv4 in vite.config.ts)
+bun run test         # vitest: 15 tests
+bunx tsc --noEmit    # type-check
+bun run lint         # eslint + prettier (0 errors)
+bun run build        # -> .output/ ; run with: node .output/server/index.mjs
 ```
-
-`bun run dev` binds to `::` (IPv6). On machines without IPv6, such as cloud
-containers, it fails with `EAFNOSUPPORT`. Pass `--host 127.0.0.1` as above.
-
-## Verified on 2026-11-30 (in this repo)
-
-| Check | Result |
-|---|---|
-| Unit + routing tests | ✅ 7/7 pass |
-| Type-check (`strict`, `exactOptionalPropertyTypes`, …) | ✅ clean |
-| Production build | ✅ succeeds |
-| All 4 screens render on an iPhone 13 viewport, no console errors | ✅ ([screenshots](docs/screenshots/)) |
-| Tap to complete + pen-strike animation | ✅ |
-| Reorder the web (keyboard drag via grip handle) | ✅ order changes and survives reload |
-| Energy filter dims/highlights rows | ✅ |
-| Night page toggle | ✅ |
-| Capture blocks a task with no next stone | ✅ friendly message |
-| Kalam/Inter fonts load, no horizontal scroll at phone width | ✅ |
-
-**Not verified:** real touch drag on a physical phone, installing the PWA to a
-home screen, and deploying.
 
 ## How the code is laid out
 
 ```
-src/lib/spider/types.ts    Data model: Task, WaitingItem, Mission, Lesson, CodeDef, SpiderState
-src/lib/spider/rules.ts    The 7 rules as pure functions (validateTask, lockedIn, mattersToMe,
-                           webTasks, applyCarryOver, needsThreeDayCheck, sundayRewrite, countdown)
-src/lib/spider/seed.ts     Seed data from the brief
-src/lib/spider/store.ts    Tiny store on useSyncExternalStore, persisted to localStorage
-                           key "spider-web:v1"; `actions` holds every mutation
-src/components/spider/     AppShell (header, Night toggle, bottom tabs) and bits
-                           (CodeChip, Stone strand, Struck pen-strike, SheetCard, Countdown, WebPattern)
-src/routes/                index (Today) · capture · back (Back page) · key (Key + code/mantra editing)
-src/styles.css             Design tokens (ink blue, paper, code colors, Night palette), `paper` utility
-src/routeTree.gen.ts       GENERATED by TanStack Router on dev/build; don't edit
+src/lib/spider/types.ts      Data model (Task, WaitingItem, Mission, Lesson, CodeDef, SpiderState)
+src/lib/spider/rules.ts      The 7 rules as pure functions + date helpers
+src/lib/spider/seed.ts       Seed data from the brief; deadlines are relative to the first-open day
+src/lib/spider/store.ts      Store on useSyncExternalStore, saved to localStorage "spider-web:v1".
+                             normalizeState() repairs old or partial saves. `actions` = every mutation.
+src/components/spider/
+  AppShell.tsx               Header, Night toggle, bottom tabs; waits for saved data before rendering;
+                             registers the service worker in production
+  bits.tsx                   CodeChip, CheckRing, Stone (strand), Struck, SheetCard, Countdown, WebPattern
+  TaskForm.tsx               Shared task form (Capture + edit sheet), enforces rules 2–4
+  sheets.tsx                 TaskSheet / WaitingSheet edit drawers, WaitingForm
+src/routes/                  index (Today) · capture · back (Back page) · key (codes, rules, mantra)
+src/routes/__root.tsx        <head>, fonts, and a pre-paint script that applies Night page with no flash
+public/sw.js                 Offline support: pages network-first, assets and fonts cache-first
+public/manifest.webmanifest  PWA manifest + PNG icons (icon-192/512, apple-touch-icon)
+src/routeTree.gen.ts         GENERATED by TanStack Router; don't edit
 ```
 
-How the Today cards split tasks: **Locked in** shows tasks with a deadline and
-importance 0. **Matters to me** shows tasks with importance above 0, which always
-have a deadline. **The web** shows everything else, ordered by `order`.
+How tasks are sorted on Today:
 
-## Known gaps / things to look at next
+- **Locked in:** tasks with a deadline and importance 0.
+- **Matters to me:** importance 1–3. These always have a deadline.
+- **The web:** everything else, ordered by `order`.
 
-1. **Placeholders Lovable made up. Ask the user for the real ones:**
-   - Next stones for the 7 web tasks and 2 homework items.
-   - The Dream Protocol Journal deadline (set to Dec 6, 9:00 PM).
-2. **Hard-coded dates.** The seed deadlines are fixed Nov/Dec 2026 dates.
-   `store.ts` uses `seedState("2026-11-29")` as the SSR snapshot, so a new user
-   later on will see stale "past due" seed items.
-3. **No storage migration.** `SpiderState.version` is `1`, but nothing handles
-   a future shape change.
-4. **Sunday rewrite** works on any day. On Sundays the button is only highlighted,
-   and nothing runs automatically.
-5. **Carry-over** adds days to *every* open task, "!" tasks included, by calendar
-   days since the last open. Check that this matches how the user's paper system works.
-6. **Not built yet** (the brief says "later"): login, a database or sync, and editing or
-   deleting an existing task in the UI. `actions.updateTask` and `deleteTask` exist
-   but no screen uses them, apart from the 3-day check.
-7. **Lint fails, but only on formatting.** `bun run lint` reports 157 `prettier/prettier`
-   errors, because Lovable's code wasn't formatted, plus 3 `react-refresh` warnings.
-   No real lint issues. `bun run format` fixes the formatting; it was left alone so
-   this copy matches Lovable exactly.
+How a task row works:
 
-## Open decisions for the user
+- **Tap the ring** to complete the task.
+- **Tap the task** to open the edit sheet.
+- **Drag the grip** to reorder.
 
-- **Source of truth:** keep building here with Claude Code (this repo), or go
-  back to Lovable once credits are topped up. If the user connects Lovable to
-  GitHub later, Lovable creates its own repo and won't see these commits.
-- **Hosting:** the build targets Cloudflare Workers. Lovable can publish too, but
-  the project is currently unpublished.
+## Done in the 2026-11-30 session
+
+- Sleek redesign of every screen in Day and Night page. New app icon to match.
+- **Edit and delete tasks** in a bottom sheet. The rules still apply when editing,
+  and a task can be marked done or reopened there.
+- **Edit and delete follow-ups**, and remove mission steps.
+- **Renaming a code** carries over to every task and mission that uses it. It only
+  applies when you leave the field, so a half-typed name can't merge two codes.
+  Duplicate and empty names are blocked.
+- **Past weeks** on the Back page shows archived weeks: what got done, plus lessons.
+- **Sunday banner** on Today when a rewrite is due.
+- **Seed deadlines** are relative to the day the app is first opened, so they're never stale.
+- **No flash of sample data or of the day theme** on reload: the app waits for
+  saved data, and Night page is applied before first paint.
+- **Saves are repaired on load,** so an old or partial save can't crash the app.
+- **Works as a real PWA:** PNG icons, a service worker, and offline reloads that keep your data.
+- **Lovable fully removed;** the code is formatted and lint-clean.
+
+## Verified (2026-11-30)
+
+- 15/15 tests pass, the type-check is clean, lint has 0 errors, and the production build succeeds.
+- In a phone-sized browser: every screen renders with no console errors and no
+  sideways scrolling.
+- Interactions that work: tap-to-complete, editing a task (saved stone shows on
+  Today), reordering, the energy filter, and Night page surviving a reload.
+- Production build with the network off: the app reloads and keeps the data.
+
+**Not verified:** real finger-drag on a physical phone, adding to a home screen,
+and a live deploy.
+
+## Next steps / open items
+
+1. **Deploy it.** This needs the user's account on Vercel, Netlify or Cloudflare.
+   Connecting this repo should work with nitro's auto-detected preset.
+2. **Real next stones.** The 9 seed tasks still have stones Lovable made up, and the
+   Dream Protocol Journal deadline is a guess. The user can now fix these in the app.
+3. **Login and sync across devices** (the brief says "later"). Data currently lives
+   only in the browser's localStorage, so clearing site data erases it. A simple
+   export/import backup would be a cheap safety net in the meantime.
+4. **Carry-over** adds days to every open task by calendar days since the last
+   open, "!" tasks included. Check with the user that this matches their paper system.
+5. **Sunday rewrite** never runs automatically; Today shows a banner instead.

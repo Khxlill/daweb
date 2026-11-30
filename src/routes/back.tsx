@@ -2,104 +2,274 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { toast } from "sonner";
-import { Archive, CalendarClock, Minimize2, X } from "lucide-react";
+import { Archive, CalendarClock, ChevronDown, Minimize2, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { actions, useHydrated, useSpider } from "@/lib/spider/store";
+import { actions, useSpider } from "@/lib/spider/store";
 import { dayKey, needsThreeDayCheck } from "@/lib/spider/rules";
-import type { Task } from "@/lib/spider/types";
-import { CodeChip, EmptyWeb, SheetCard, Stone } from "@/components/spider/bits";
+import type { ArchivedWeek, Task } from "@/lib/spider/types";
+import { CodeChip, EmptyWeb, Muted, SheetCard, Stone, inputBase } from "@/components/spider/bits";
+import { TaskSheet } from "@/components/spider/sheets";
 import { pageHead } from "@/components/spider/meta";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/back")({
-  head: () => pageHead("Back page", "Lessons on what I can do better, carried-over tasks and the 3-day check."),
+  head: () =>
+    pageHead(
+      "Back page",
+      "Lessons on what I can do better, carried-over tasks and the 3-day check.",
+    ),
   component: BackPage,
 });
 
+const day = (key: string, fmt: string) => format(new Date(`${key}T12:00`), fmt);
+
 function BackPage() {
   const s = useSpider();
-  const hydrated = useHydrated();
   const [text, setText] = useState("");
-  const today = hydrated ? dayKey(new Date()) : s.lastOpened;
+  const [editing, setEditing] = useState<string | null>(null);
+  const today = dayKey(new Date());
   const todays = s.lessons.filter((l) => l.date === today);
   const earlier = s.lessons.filter((l) => l.date !== today);
-  const carried = s.tasks.filter((t) => t.status === "open" && t.carriedDays > 0 && !needsThreeDayCheck(t));
+  const carried = s.tasks.filter(
+    (t) => t.status === "open" && t.carriedDays > 0 && !needsThreeDayCheck(t),
+  );
   const flagged = s.tasks.filter(needsThreeDayCheck);
-  const sunday = hydrated && new Date().getDay() === 0;
+  const sunday = new Date().getDay() === 0;
 
   return (
-    <div className="space-y-5 pt-3">
-      <h1 className="px-1 text-2xl font-semibold tracking-tight text-primary">Back page</h1>
+    <div className="space-y-4 pt-4">
+      <h1 className="px-1 text-2xl font-semibold tracking-tight">Back page</h1>
 
-      <SheetCard title="Lessons · today">
-        {todays.length === 0 && <p className="py-2 text-sm text-muted-foreground">What could go better?</p>}
-        <ul>
+      <SheetCard title="Lessons" aside={<Muted>today</Muted>}>
+        <ul className="px-2">
           {todays.map((l) => (
-            <li key={l.id} className="group grid grid-cols-[minmax(0,1fr)_auto] items-center">
-              <p className="py-1.5 font-hand text-lg">{l.text}</p>
-              <button type="button" onClick={() => actions.deleteLesson(l.id)} aria-label="Remove lesson" className="grid size-11 place-items-center text-muted-foreground/50 hover:text-destructive"><X className="size-4" /></button>
+            <li key={l.id} className="flex items-start gap-2 border-b border-border last:border-0">
+              <span
+                aria-hidden
+                className="mt-[1.1rem] size-1.5 shrink-0 rounded-full bg-important"
+              />
+              <p className="flex-1 py-3 text-[15px] leading-snug">{l.text}</p>
+              <button
+                type="button"
+                onClick={() => actions.deleteLesson(l.id)}
+                aria-label="Remove lesson"
+                className="grid size-11 shrink-0 place-items-center text-subtle hover:text-destructive"
+              >
+                <X className="size-4" />
+              </button>
             </li>
           ))}
         </ul>
-        <form onSubmit={(e) => { e.preventDefault(); if (!text.trim()) return; actions.addLesson(text.trim()); setText(""); }}>
-          <input value={text} onChange={(e) => setText(e.target.value)} aria-label="New lesson" placeholder="next time I'll…" className="h-11 w-full bg-transparent font-hand text-lg placeholder:text-muted-foreground/50 focus:outline-hidden" />
+        <form
+          className="mt-1 flex items-center gap-2 px-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!text.trim()) return;
+            actions.addLesson(text.trim());
+            setText("");
+          }}
+        >
+          <input
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            aria-label="New lesson"
+            placeholder={todays.length ? "Another lesson…" : "What could go better?"}
+            className={inputBase}
+          />
+          <button
+            type="submit"
+            aria-label="Add lesson"
+            className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground"
+          >
+            <Plus className="size-4" strokeWidth={2.4} />
+          </button>
         </form>
         {earlier.length > 0 && (
-          <div className="mt-2 border-t border-rule pt-2">
-            <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Earlier this week</p>
+          <div className="mx-2 mt-3 border-t border-border pt-3">
+            <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+              Earlier this week
+            </p>
             {earlier.map((l) => (
-              <p key={l.id} className="py-1 font-hand text-base text-muted-foreground">
-                <span className="mr-2 font-sans text-[11px] tabular-nums">{format(new Date(`${l.date}T12:00`), "EEE")}</span>{l.text}
+              <p key={l.id} className="flex gap-3 py-1.5 text-sm text-muted-foreground">
+                <span className="w-8 shrink-0 font-mono text-[11px] leading-5 text-subtle">
+                  {day(l.date, "EEE")}
+                </span>
+                {l.text}
               </p>
             ))}
           </div>
         )}
       </SheetCard>
 
-      <SheetCard title="3-day check" aside={flagged.length > 0 ? <span className="text-xs font-semibold text-destructive">{flagged.length} flagged</span> : undefined}>
-        {flagged.length === 0 ? <EmptyWeb>Nothing stuck for 3 days.</EmptyWeb> : (
-          <ul className="divide-y divide-rule">{flagged.map((t) => <ThreeDayRow key={t.id} task={t} />)}</ul>
+      <SheetCard
+        title="3-day check"
+        aside={
+          flagged.length > 0 ? (
+            <span className="rounded-md bg-destructive/10 px-1.5 py-0.5 text-xs font-semibold text-destructive">
+              {flagged.length} flagged
+            </span>
+          ) : undefined
+        }
+      >
+        {flagged.length === 0 ? (
+          <EmptyWeb>Nothing stuck for 3 days.</EmptyWeb>
+        ) : (
+          <ul className="divide-y divide-border px-2">
+            {flagged.map((t) => (
+              <ThreeDayRow key={t.id} task={t} />
+            ))}
+          </ul>
         )}
       </SheetCard>
 
       <SheetCard title="Carried over">
-        {carried.length === 0 ? <EmptyWeb>Nothing carried over.</EmptyWeb> : (
-          <ul className="divide-y divide-rule">
+        {carried.length === 0 ? (
+          <EmptyWeb>Nothing carried over.</EmptyWeb>
+        ) : (
+          <ul className="divide-y divide-border">
             {carried.map((t) => (
-              <li key={t.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 py-2.5">
-                <div className="min-w-0">
-                  <CodeChip code={t.code} />
-                  <p className="font-hand text-lg">{t.title}</p>
-                  <Stone text={t.nextStone} />
-                </div>
-                <span className="pt-1 text-xs tabular-nums text-muted-foreground">{t.carriedDays}d</span>
+              <li key={t.id}>
+                <button
+                  type="button"
+                  onClick={() => setEditing(t.id)}
+                  className="flex w-full items-start gap-3 px-2 py-3 text-left"
+                >
+                  <span className="min-w-0 flex-1">
+                    <CodeChip code={t.code} />
+                    <span className="mt-1 block text-[15px] font-medium leading-snug">
+                      {t.title}
+                    </span>
+                    <Stone text={t.nextStone} />
+                  </span>
+                  <Muted className="pt-1">{t.carriedDays}d</Muted>
+                </button>
               </li>
             ))}
           </ul>
         )}
       </SheetCard>
 
-      <SheetCard title="Sunday rewrite" aside={sunday ? <span className="text-xs font-semibold text-primary">It's Sunday</span> : undefined}>
-        <p className="text-sm text-muted-foreground">Copy every open item to a fresh week and archive this one.{s.archive.length > 0 && ` ${s.archive.length} week${s.archive.length > 1 ? "s" : ""} archived.`}</p>
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <button type="button" className={cn("mt-3 flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors", sunday ? "bg-primary text-primary-foreground" : "border border-primary/30 text-primary hover:bg-accent")}>
-              <Archive className="size-4" strokeWidth={1.8} /> Rewrite for a fresh week
-            </button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Start a fresh week?</AlertDialogTitle>
-              <AlertDialogDescription>Open tasks come with you. Done tasks, handled follow-ups and this week's lessons go to the archive.</AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Not yet</AlertDialogCancel>
-              <AlertDialogAction onClick={() => { actions.sundayRewrite(); toast("Fresh page. Old week archived."); }}>Rewrite</AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+      <SheetCard
+        title="Sunday rewrite"
+        aside={
+          sunday ? (
+            <span className="text-xs font-semibold text-primary">It's Sunday</span>
+          ) : undefined
+        }
+      >
+        <div className="px-2 pb-2">
+          <p className="text-sm text-muted-foreground">
+            Copy every open item to a fresh week and archive this one. Week started{" "}
+            {day(s.weekStarted, "EEE MMM d")}.
+          </p>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <button
+                type="button"
+                className={cn(
+                  "mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-colors",
+                  sunday
+                    ? "bg-primary text-primary-foreground"
+                    : "border border-border bg-card text-foreground hover:bg-muted",
+                )}
+              >
+                <Archive className="size-4" strokeWidth={1.8} /> Rewrite for a fresh week
+              </button>
+            </AlertDialogTrigger>
+            <AlertDialogContent className="w-[calc(100%-2rem)] rounded-2xl border-border">
+              <AlertDialogHeader>
+                <AlertDialogTitle>Start a fresh week?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Open tasks come with you. Done tasks, handled follow-ups and this week's lessons
+                  go to the archive.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter className="gap-2">
+                <AlertDialogCancel className="h-11 rounded-xl">Not yet</AlertDialogCancel>
+                <AlertDialogAction
+                  className="h-11 rounded-xl"
+                  onClick={() => {
+                    actions.sundayRewrite();
+                    toast("Fresh week. Old one archived.");
+                  }}
+                >
+                  Rewrite
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
       </SheetCard>
+
+      {s.archive.length > 0 && (
+        <SheetCard title="Past weeks" aside={<Muted>{s.archive.length}</Muted>}>
+          <ul className="divide-y divide-border">
+            {s.archive.map((w) => (
+              <PastWeek key={w.id} week={w} />
+            ))}
+          </ul>
+        </SheetCard>
+      )}
+
+      <TaskSheet taskId={editing} onClose={() => setEditing(null)} />
     </div>
+  );
+}
+
+function PastWeek({ week }: { week: ArchivedWeek }) {
+  const [open, setOpen] = useState(false);
+  const done = week.tasks.filter((t) => t.status === "done");
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        className="flex min-h-12 w-full items-center gap-3 px-2 text-left"
+      >
+        <span className="flex-1">
+          <span className="block text-sm font-medium">
+            {day(week.startedOn, "MMM d")} – {day(week.archivedOn, "MMM d")}
+          </span>
+          <span className="block text-xs text-muted-foreground">
+            {done.length} done · {week.tasks.length - done.length} carried forward ·{" "}
+            {week.lessons.length} lesson{week.lessons.length === 1 ? "" : "s"}
+          </span>
+        </span>
+        <ChevronDown
+          className={cn("size-4 text-muted-foreground transition-transform", open && "rotate-180")}
+        />
+      </button>
+      {open && (
+        <div className="fade-up space-y-3 px-2 pb-3">
+          {done.length > 0 && (
+            <ul className="space-y-1">
+              {done.map((t) => (
+                <li key={t.id} className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <CodeChip code={t.code} />
+                  <span className="truncate line-through decoration-1">{t.title}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {week.lessons.map((l) => (
+            <p key={l.id} className="border-l-2 border-important/60 pl-3 text-sm">
+              {l.text}
+            </p>
+          ))}
+        </div>
+      )}
+    </li>
   );
 }
 
@@ -114,23 +284,78 @@ function ThreeDayRow({ task }: { task: Task }) {
   };
   return (
     <li className="py-3">
-      <div className="flex items-center gap-2"><CodeChip code={task.code} /><span className="text-xs font-semibold text-destructive">{task.carriedDays} days</span></div>
-      <p className="font-hand text-lg">{task.title}</p>
+      <div className="flex items-center gap-2">
+        <CodeChip code={task.code} />
+        <span className="text-xs font-semibold text-destructive">{task.carriedDays} days</span>
+      </div>
+      <p className="mt-1 text-[15px] font-medium">{task.title}</p>
       <Stone text={task.nextStone} />
       {mode === "none" ? (
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          <button type="button" onClick={() => { setMode("shrink"); setValue(""); }} className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-primary/30 text-sm font-medium text-primary hover:bg-accent"><Minimize2 className="size-4" strokeWidth={1.8} />Shrink the stone</button>
-          <button type="button" onClick={() => { setMode("schedule"); setValue(""); }} className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-primary/30 text-sm font-medium text-primary hover:bg-accent"><CalendarClock className="size-4" strokeWidth={1.8} />Schedule it</button>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setMode("shrink");
+              setValue("");
+            }}
+            className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-border bg-card text-sm font-medium hover:bg-muted"
+          >
+            <Minimize2 className="size-4 text-primary" strokeWidth={1.8} />
+            Shrink the stone
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode("schedule");
+              setValue("");
+            }}
+            className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-border bg-card text-sm font-medium hover:bg-muted"
+          >
+            <CalendarClock className="size-4 text-primary" strokeWidth={1.8} />
+            Schedule it
+          </button>
         </div>
       ) : (
-        <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); save(); }}>
+        <form
+          className="fade-up mt-3 flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            save();
+          }}
+        >
           {mode === "shrink" ? (
-            <input autoFocus value={value} onChange={(e) => setValue(e.target.value)} aria-label="Smaller stone" placeholder="even smaller…" className="h-11 min-w-0 flex-1 rounded-xl border border-border bg-card px-3 font-hand text-lg focus:outline-hidden focus:ring-2 focus:ring-ring/40" />
+            <input
+              autoFocus
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              aria-label="Smaller stone"
+              placeholder="Even smaller…"
+              className={inputBase}
+            />
           ) : (
-            <input autoFocus type="datetime-local" value={value} onChange={(e) => setValue(e.target.value)} aria-label="Schedule for" className="h-11 min-w-0 flex-1 rounded-xl border border-border bg-card px-3 text-sm focus:outline-hidden focus:ring-2 focus:ring-ring/40" />
+            <input
+              autoFocus
+              type="datetime-local"
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              aria-label="Schedule for"
+              className={inputBase}
+            />
           )}
-          <button type="submit" className="h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground">Save</button>
-          <button type="button" onClick={() => setMode("none")} aria-label="Cancel" className="grid size-11 place-items-center text-muted-foreground"><X className="size-4" /></button>
+          <button
+            type="submit"
+            className="h-11 shrink-0 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground"
+          >
+            Save
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode("none")}
+            aria-label="Cancel"
+            className="grid size-11 shrink-0 place-items-center text-muted-foreground"
+          >
+            <X className="size-4" />
+          </button>
         </form>
       )}
     </li>

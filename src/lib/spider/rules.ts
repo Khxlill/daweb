@@ -8,6 +8,13 @@ export function dayKey(d: Date): string {
   return `${d.getFullYear()}-${m}-${day}`;
 }
 
+/** Shift a YYYY-MM-DD day key by n days. */
+export function addDays(day: string, n: number): string {
+  const d = new Date(`${day}T12:00:00`);
+  d.setDate(d.getDate() + n);
+  return dayKey(d);
+}
+
 export function daysBetween(from: string, to: string): number {
   const a = new Date(`${from}T00:00:00Z`).getTime();
   const b = new Date(`${to}T00:00:00Z`).getTime();
@@ -36,7 +43,7 @@ export const MSG_FULL =
 export function validateTask(d: TaskDraft, tasks: Task[], excludeId?: string): string | null {
   if (!d.title.trim()) return "Give the task a name first.";
   if (d.importance > 0 && importantSlotsLeft(tasks, excludeId) === 0) return MSG_FULL;
-  if (d.importance > 0 && !d.deadline) return "A \"!\" task needs a deadline you set for yourself.";
+  if (d.importance > 0 && !d.deadline) return 'A "!" task needs a deadline you set for yourself.';
   if (!d.nextStone.trim()) return "Every task needs a next stone: something tiny to latch onto.";
   return null;
 }
@@ -67,7 +74,9 @@ export function applyCarryOver(s: SpiderState, today: string): SpiderState {
   return {
     ...s,
     lastOpened: today,
-    tasks: s.tasks.map((t) => (t.status === "open" ? { ...t, carriedDays: t.carriedDays + diff } : t)),
+    tasks: s.tasks.map((t) =>
+      t.status === "open" ? { ...t, carriedDays: t.carriedDays + diff } : t,
+    ),
   };
 }
 
@@ -79,7 +88,13 @@ export function sundayRewrite(s: SpiderState, today: string, archiveId: string):
   return {
     ...s,
     archive: [
-      { id: archiveId, startedOn: s.weekStarted, archivedOn: today, tasks: s.tasks, lessons: s.lessons },
+      {
+        id: archiveId,
+        startedOn: s.weekStarted,
+        archivedOn: today,
+        tasks: s.tasks,
+        lessons: s.lessons,
+      },
       ...s.archive,
     ],
     tasks,

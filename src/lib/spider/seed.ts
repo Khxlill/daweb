@@ -1,3 +1,4 @@
+import { addDays } from "./rules";
 import type { SpiderState, Task } from "./types";
 
 const web = (
@@ -7,26 +8,90 @@ const web = (
   title: string,
   energy: Task["energy"],
   nextStone: string,
-): Task => ({ id, order, code, title, energy, nextStone, importance: 0, deadline: null, status: "open", carriedDays: 0 });
+): Task => ({
+  id,
+  order,
+  code,
+  title,
+  energy,
+  nextStone,
+  importance: 0,
+  deadline: null,
+  status: "open",
+  carriedDays: 0,
+});
 
 export function seedState(today: string): SpiderState {
   return {
     version: 1,
     mantra: "Nothing to hide, chase, or lose within myself creates freedom.",
     tasks: [
-      { id: "t-math", order: 0, code: "T", title: "Math HW", energy: "medium", importance: 0, deadline: "2026-11-29T23:59", nextStone: "open the assignment page", status: "done", carriedDays: 0 },
-      { id: "t-reales", order: 0, code: "T", title: "Real Es HW", energy: "medium", importance: 0, deadline: "2026-12-01T23:59", nextStone: "open the assignment page", status: "done", carriedDays: 0 },
-      { id: "t-dpj", order: 0, code: "DPJ", title: "Dream Protocol Journal", energy: "low", importance: 3, deadline: "2026-12-06T21:00", nextStone: "journal next to the bed", status: "open", carriedDays: 0 },
-      web("w1", 1, "ME1", "Watch Reality Bend IG + take notes", "low", "open IG, save the first reel"),
+      {
+        id: "t-math",
+        order: 0,
+        code: "T",
+        title: "Math HW",
+        energy: "medium",
+        importance: 0,
+        deadline: `${today}T23:59`,
+        nextStone: "open the assignment page",
+        status: "done",
+        carriedDays: 0,
+      },
+      {
+        id: "t-reales",
+        order: 0,
+        code: "T",
+        title: "Real Es HW",
+        energy: "medium",
+        importance: 0,
+        deadline: `${addDays(today, 2)}T23:59`,
+        nextStone: "open the assignment page",
+        status: "done",
+        carriedDays: 0,
+      },
+      {
+        id: "t-dpj",
+        order: 0,
+        code: "DPJ",
+        title: "Dream Protocol Journal",
+        energy: "low",
+        importance: 3,
+        deadline: `${addDays(today, 7)}T21:00`,
+        nextStone: "journal next to the bed",
+        status: "open",
+        carriedDays: 0,
+      },
+      web(
+        "w1",
+        1,
+        "ME1",
+        "Watch Reality Bend IG + take notes",
+        "low",
+        "open IG, save the first reel",
+      ),
       web("w2", 2, "F3", "Claude Trading Tool", "high", "write 3 features in a note"),
       web("w3", 3, "FS", "Easy Remind", "high", "sketch the main screen"),
       web("w4", 4, "ME2", "Astrology chart notes", "medium", "find my birth time"),
       web("w5", 5, "F1", "Claude Board", "medium", "list 5 columns for the board"),
-      web("w6", 6, "T", "Real Es crash course · counselor", "medium", "email counselor one question"),
+      web(
+        "w6",
+        6,
+        "T",
+        "Real Es crash course · counselor",
+        "medium",
+        "email counselor one question",
+      ),
       web("w7", 7, null, "Gut health / digestion", "low", "write down what I ate today"),
     ],
     waiting: [
-      { id: "wait-glasses", title: "Glasses prescription (insurance)", note: "left voicemail", callbackWindow: "call back Monday 9am–6pm", done: false },
+      {
+        id: "wait-glasses",
+        title: "Glasses prescription (insurance)",
+        note: "left voicemail",
+        callbackWindow: "call back Monday 9am–6pm",
+        done: false,
+      },
     ],
     missions: [
       {
