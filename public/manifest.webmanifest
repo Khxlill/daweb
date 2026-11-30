@@ -1,0 +1,11 @@
+{
+  "name": "Spider Web",
+  "short_name": "Spider Web",
+  "description": "Personal planning web: codes, stepping stones, small checkpoints for completion.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FBFAF6",
+  "theme_color": "#FBFAF6",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
